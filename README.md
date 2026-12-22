@@ -61,6 +61,21 @@ npm test
 
 The run parses every file in the TOC as Lua 5.1, then loads the addon against a mocked game API (`tests/harness.lua`) and exercises it. The mock only accepts real widget method names, so a misspelled call fails there. It cannot show how the addon looks: that still needs the game.
 
+## Releasing
+
+Pushing a tag that starts with `v` publishes a release. The tag is the version number:
+
+```
+git tag -a v0.4.0 -m "v0.4.0"
+git push origin v0.4.0
+```
+
+The release workflow (`.github/workflows/release.yml`) then runs the checks above, packages the `Makelist` folder with the version written into it, and attaches the zip to a GitHub release. A tag containing `alpha` or `beta` is published as that kind of file.
+
+The same run uploads the file to CurseForge once two things are in place: the line `## X-Curse-Project-ID: <id>` in `Makelist/Makelist.toc`, and a repository secret named `CF_API_TOKEN` holding a CurseForge API token. `.pkgmeta` sets what goes into the package and lists Syndicator as a required dependency.
+
+A copy of the `Makelist` folder taken straight from this repository reports its version as `dev`.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

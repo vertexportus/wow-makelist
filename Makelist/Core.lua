@@ -1,7 +1,13 @@
 -- Makelist: shared helpers, saved data, events and slash commands.
 local ADDON, ns = ...
 
-ns.VERSION = "0.3.0"
+-- A release has its tag written in here when it is packaged. A copy taken straight from the
+-- repository still holds the placeholder, and calls itself "dev".
+local version = "@project-version@"
+if version:sub(1, 1) == "@" then
+    version = "dev"
+end
+ns.VERSION = version
 
 local PREFIX = "|cff66ccffMakelist|r: "
 

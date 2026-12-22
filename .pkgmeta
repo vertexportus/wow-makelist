@@ -1,0 +1,17 @@
+# How the release workflow packages the addon (read by the BigWigsMods packager).
+
+package-as: Makelist
+
+# The addon lives in the Makelist folder of this repository: lift its files to the top of the package.
+move-folders:
+  Makelist/Makelist: Makelist
+
+# Kept out of the package. Files whose names start with a dot are left out anyway.
+ignore:
+  - tests
+  - media
+  - README.md
+
+# CurseForge project names. The CurseForge app installs these along with the addon.
+required-dependencies:
+  - syndicator

@@ -1,0 +1,34 @@
+name: Release
+
+# Pushing a tag that starts with "v" (for example v0.4.0) runs the offline checks, packages the
+# addon and publishes it: always as a GitHub release, and on CurseForge once the project ID is in
+# Makelist/Makelist.toc and the CF_API_TOKEN secret is set. The tag is the version number.
+# A tag containing "alpha" or "beta" is published as that kind of file.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write # lets the job create the GitHub release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the full history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the changelog is built from the commits since the previous tag
+
+      - name: Run the offline checks
+        working-directory: tests
+        run: |
+          npm ci
+          npm test
+
+      - name: Package and publish
+        uses: BigWigsMods/packager@v2
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}

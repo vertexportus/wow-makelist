@@ -1024,6 +1024,7 @@ local function Main()
     SlashCmdList.MAKELIST("show")
     SlashCmdList.MAKELIST("help")
     check(lastPrinted():find("/mk reset", 1, true) ~= nil, "/mk help lists the commands")
+    eq(ns.VERSION, "dev", "a copy that was not packaged calls itself version dev")
     SlashCmdList.MAKELIST("new") SlashCmdList.MAKELIST("rename") SlashCmdList.MAKELIST("use")
     check(true, "commands without their argument don't error")
 

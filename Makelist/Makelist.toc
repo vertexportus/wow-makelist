@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Makelist
 ## Notes: Recipe lists with a floating tracker: where your materials are across your characters (via Syndicator) and what you still need to buy or collect.
-## Version: 0.3.0
+## Version: @project-version@
 ## Dependencies: Syndicator
 ## SavedVariables: MakelistDB
 ## IconTexture: Interface\Icons\INV_Scroll_03
