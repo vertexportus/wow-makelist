@@ -1,16 +1,16 @@
-// Checks the Craftlist addon without the game:
+// Checks the Makelist addon without the game:
 //   1. every file in the TOC exists and parses as Lua 5.1 (what WoW runs)
 //   2. the addon loads and runs against a mocked WoW API (harness.lua)
-// usage: npm test   (or: node run.js <addon folder>; default is ../Craftlist)
+// usage: npm test   (or: node run.js <addon folder>; default is ../Makelist)
 const fs = require('fs');
 const path = require('path');
 const luaparse = require('luaparse');
 const { lua, lauxlib, lualib, to_luastring, to_jsstring } = require('fengari');
 
-const addonDir = path.resolve(process.argv[2] || path.join(__dirname, '..', 'Craftlist'));
+const addonDir = path.resolve(process.argv[2] || path.join(__dirname, '..', 'Makelist'));
 const harness = path.join(__dirname, 'harness.lua');
 
-const toc = fs.readFileSync(path.join(addonDir, 'Craftlist.toc'), 'utf8');
+const toc = fs.readFileSync(path.join(addonDir, 'Makelist.toc'), 'utf8');
 const files = toc.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
 
 let bad = 0;

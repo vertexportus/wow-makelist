@@ -1,6 +1,6 @@
--- Craftlist: the recipe lists and the recipes on them.
+-- Makelist: the recipe lists and the recipes on them.
 --
--- CraftlistDB.lists is an array of { name = "...", recipes = { entry, ... }, expanded = { [itemID] = true } }.
+-- MakelistDB.lists is an array of { name = "...", recipes = { entry, ... }, expanded = { [itemID] = true } }.
 -- expanded marks the materials the player chose to craft instead of obtain: the window then
 -- shows and tracks what those need (see Model.lua).
 -- A recipe entry is:

@@ -1,4 +1,4 @@
--- Craftlist: the profession window. Adding recipes from it, and noticing crafts.
+-- Makelist: the profession window. Adding recipes from it, and noticing crafts.
 local _, ns = ...
 
 local lastSelected -- recipe ID last selected in the profession window
@@ -20,7 +20,7 @@ end
 ns.SelectedRecipeID = SelectedRecipeID
 
 ------------------------------------------------------------
--- "Add to Craftlist" button under the profession window (off unless turned on in the options)
+-- "Add to Makelist" button under the profession window (off unless turned on in the options)
 ------------------------------------------------------------
 -- Shows, creates or hides the button to match the setting.
 local function UpdateButton()
@@ -38,11 +38,11 @@ local function UpdateButton()
         return -- the profession window loads the first time it is opened
     end
 
-    local button = CreateFrame("Button", "CraftlistAddButton", ProfessionsFrame, "UIPanelButtonTemplate")
+    local button = CreateFrame("Button", "MakelistAddButton", ProfessionsFrame, "UIPanelButtonTemplate")
     ns.professionButton = button
     button:SetSize(140, 22)
     button:SetPoint("TOPRIGHT", ProfessionsFrame, "BOTTOMRIGHT", -4, -2)
-    button:SetText("Add to Craftlist")
+    button:SetText("Add to Makelist")
     button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
     button:SetScript("OnClick", function(_, mouseButton)
@@ -59,10 +59,10 @@ local function UpdateButton()
     end)
     button:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText("Craftlist", 1, 1, 1)
+        GameTooltip:SetText("Makelist", 1, 1, 1)
         GameTooltip:AddLine(("Adds the selected recipe to \"%s\"."):format(ns.ActiveList().name), 1, 0.82, 0, true)
         GameTooltip:AddLine("Shift-click: add five", 0.6, 0.6, 0.6)
-        GameTooltip:AddLine("Right-click: show or hide the Craftlist window", 0.6, 0.6, 0.6)
+        GameTooltip:AddLine("Right-click: show or hide the Makelist window", 0.6, 0.6, 0.6)
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", function()

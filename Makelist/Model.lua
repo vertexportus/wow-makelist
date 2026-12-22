@@ -1,4 +1,4 @@
--- Craftlist: turns the current list into what the window shows.
+-- Makelist: turns the current list into what the window shows.
 local _, ns = ...
 
 local STATUS_ORDER = { missing = 1, fetch = 2, craft = 3, ready = 4 }

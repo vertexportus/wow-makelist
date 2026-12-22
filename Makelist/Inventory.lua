@@ -1,4 +1,4 @@
--- Craftlist: where items are, according to Syndicator.
+-- Makelist: where items are, according to Syndicator.
 local _, ns = ...
 
 local function API()

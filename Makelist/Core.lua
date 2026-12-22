@@ -1,9 +1,9 @@
--- Craftlist: shared helpers, saved data, events and slash commands.
+-- Makelist: shared helpers, saved data, events and slash commands.
 local ADDON, ns = ...
 
 ns.VERSION = "0.3.0"
 
-local PREFIX = "|cff66ccffCraftlist|r: "
+local PREFIX = "|cff66ccffMakelist|r: "
 
 function ns.Print(msg)
     print(PREFIX .. tostring(msg))
@@ -68,7 +68,7 @@ local DEFAULT_SETTINGS = {
     hideReady = false,       -- hide materials already in this character's bags
     autoDecrement = true,    -- crafting a recipe lowers its amount on the list
     clickModifier = "ALT",   -- ALT, CTRL or NONE: modifier-click a recipe to add it
-    professionButton = false, -- an "Add to Craftlist" button under the profession window
+    professionButton = false, -- an "Add to Makelist" button under the profession window
     locked = false,          -- the panel can't be moved or resized
     background = "medium",   -- how dark the panel is behind the text: clear, light, medium or dark
 }
@@ -112,12 +112,12 @@ local function CleanList(list, index)
     end
 end
 
--- Makes sure CraftlistDB has every field the addon reads, whatever was saved before.
+-- Makes sure MakelistDB has every field the addon reads, whatever was saved before.
 local function InitDB()
-    if type(CraftlistDB) ~= "table" then
-        CraftlistDB = {}
+    if type(MakelistDB) ~= "table" then
+        MakelistDB = {}
     end
-    local db = CraftlistDB
+    local db = MakelistDB
     db.version = 1
 
     if type(db.settings) ~= "table" then
@@ -246,17 +246,17 @@ end)
 -- Slash commands
 ------------------------------------------------------------
 local function Help()
-    ns.Print("version " .. ns.VERSION .. ". Commands (/craftlist or /cl):")
-    print("  /cl - show or hide the window")
-    print("  /cl add - add the recipe selected in the profession window")
-    print("  /cl add <recipe link or ID> [amount] - add a recipe to the current list")
-    print("  /cl lists - show your lists")
-    print("  /cl new <name> - start a new list")
-    print("  /cl use <name or number> - switch to another list")
-    print("  /cl rename <name> - rename the current list")
-    print("  /cl clear - remove every recipe from the current list")
-    print("  /cl delete - delete the current list")
-    print("  /cl reset - put the window back in the middle of the screen")
+    ns.Print("version " .. ns.VERSION .. ". Commands (/makelist or /mk):")
+    print("  /mk - show or hide the window")
+    print("  /mk add - add the recipe selected in the profession window")
+    print("  /mk add <recipe link or ID> [amount] - add a recipe to the current list")
+    print("  /mk lists - show your lists")
+    print("  /mk new <name> - start a new list")
+    print("  /mk use <name or number> - switch to another list")
+    print("  /mk rename <name> - rename the current list")
+    print("  /mk clear - remove every recipe from the current list")
+    print("  /mk delete - delete the current list")
+    print("  /mk reset - put the window back in the middle of the screen")
 end
 
 local function HandleSlash(msg)
@@ -280,7 +280,7 @@ local function HandleSlash(msg)
             id = ns.SelectedRecipeID() -- no recipe named: the one selected in the profession window
         end
         if not id then
-            ns.Print("Usage: /cl add <recipe link or ID> [amount], or select a recipe in the profession window and type /cl add")
+            ns.Print("Usage: /mk add <recipe link or ID> [amount], or select a recipe in the profession window and type /mk add")
             return
         end
         local amount = tonumber(rest:match("|r%s*(%d+)$")) or tonumber(rest:match("^%d+%s+(%d+)$")) or 1
@@ -293,7 +293,7 @@ local function HandleSlash(msg)
         end
     elseif cmd == "new" then
         if rest == "" then
-            ns.Print("Usage: /cl new <name>")
+            ns.Print("Usage: /mk new <name>")
         else
             ns.NewList(rest)
         end
@@ -303,11 +303,11 @@ local function HandleSlash(msg)
             ns.SetActiveList(index)
             ns.Print(("Now using \"%s\"."):format(ns.ActiveList().name))
         else
-            ns.Print(("No list matches \"%s\". See /cl lists."):format(rest))
+            ns.Print(("No list matches \"%s\". See /mk lists."):format(rest))
         end
     elseif cmd == "rename" then
         if rest == "" then
-            ns.Print("Usage: /cl rename <name>")
+            ns.Print("Usage: /mk rename <name>")
         else
             ns.RenameList(ns.db.active, rest)
             ns.Print(("This list is now called \"%s\"."):format(ns.ActiveList().name))
@@ -326,12 +326,12 @@ local function HandleSlash(msg)
     end
 end
 
-SLASH_CRAFTLIST1 = "/craftlist"
-SLASH_CRAFTLIST2 = "/cl"
-SlashCmdList["CRAFTLIST"] = HandleSlash
+SLASH_MAKELIST1 = "/makelist"
+SLASH_MAKELIST2 = "/mk"
+SlashCmdList["MAKELIST"] = HandleSlash
 
 -- Clicked from the addon menu on the minimap, on clients that have one.
-function Craftlist_OnAddonCompartmentClick()
+function Makelist_OnAddonCompartmentClick()
     if ns.db then
         ns.ToggleWindow()
     end

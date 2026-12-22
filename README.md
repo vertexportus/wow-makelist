@@ -1,4 +1,4 @@
-# Craftlist
+# Makelist
 
 A World of Warcraft addon for the **Forever** client (Interface 16001). It keeps lists of the recipes you plan to craft and tracks the materials for them.
 
@@ -7,18 +7,18 @@ A World of Warcraft addon for the **Forever** client (Interface 16001). It keeps
 - Materials are grouped by what is left to do: buy or collect, fetch, craft, or ready in your bags.
 - A material you can craft can be opened to show, and track, the materials it needs in turn.
 
-Craftlist reads inventories from the **Syndicator** addon, which must be installed and enabled.
+Makelist reads inventories from the **Syndicator** addon, which must be installed and enabled.
 
 ## Install
 
-Copy the `Craftlist` folder into `World of Warcraft\_forever_\Interface\AddOns` and restart the game.
+Copy the `Makelist` folder into `World of Warcraft\_forever_\Interface\AddOns` and restart the game.
 
 ## Use
 
 **Adding recipes.** Open a profession, then either:
 
 - Alt-click a recipe in its list (Alt-right-click takes one off), or
-- select a recipe and type `/cl add`.
+- select a recipe and type `/mk add`.
 
 **The panel.** Drag it anywhere. Its controls appear while the mouse is over it:
 
@@ -28,26 +28,26 @@ Copy the `Craftlist` folder into `World of Warcraft\_forever_\Interface\AddOns` 
 
 On a recipe row, `-` and `+` change how many to craft and `x` removes it. Crafting a recipe lowers its amount by itself.
 
-**Crafting tree.** A material that one of your recipes makes has a `+` beside it. Click it to craft what you are short of instead of buying it: the materials for those crafts appear underneath and are tracked the same way. Craftlist learns what each recipe makes when a profession window opens, so open each profession once on the character that has it.
+**Crafting tree.** A material that one of your recipes makes has a `+` beside it. Click it to craft what you are short of instead of buying it: the materials for those crafts appear underneath and are tracked the same way. Makelist learns what each recipe makes when a profession window opens, so open each profession once on the character that has it.
 
 ## Commands
 
-`/craftlist` and `/cl` are the same.
+`/makelist` and `/mk` are the same.
 
 | Command | What it does |
 | --- | --- |
-| `/cl` | Show or hide the panel |
-| `/cl show`, `/cl hide` | Show it, or hide it |
-| `/cl add` | Add the recipe selected in the profession window |
-| `/cl add <recipe link or ID> [amount]` | Add a recipe to the current list |
-| `/cl lists` | Show your lists |
-| `/cl new <name>` | Start a new list |
-| `/cl use <name or number>` | Switch to another list |
-| `/cl rename <name>` | Rename the current list |
-| `/cl clear` | Remove every recipe from the current list |
-| `/cl delete` | Delete the current list |
-| `/cl reset` | Put the panel back in the middle of the screen |
-| `/cl help` | List the commands |
+| `/mk` | Show or hide the panel |
+| `/mk show`, `/mk hide` | Show it, or hide it |
+| `/mk add` | Add the recipe selected in the profession window |
+| `/mk add <recipe link or ID> [amount]` | Add a recipe to the current list |
+| `/mk lists` | Show your lists |
+| `/mk new <name>` | Start a new list |
+| `/mk use <name or number>` | Switch to another list |
+| `/mk rename <name>` | Rename the current list |
+| `/mk clear` | Remove every recipe from the current list |
+| `/mk delete` | Delete the current list |
+| `/mk reset` | Put the panel back in the middle of the screen |
+| `/mk help` | List the commands |
 
 ## Development
 

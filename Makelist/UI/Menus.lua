@@ -1,11 +1,11 @@
--- Craftlist: the list picker, the options menu and their confirmation popups.
+-- Makelist: the list picker, the options menu and their confirmation popups.
 local _, ns = ...
 
 local function MenusAvailable()
     if MenuUtil and type(MenuUtil.CreateContextMenu) == "function" then
         return true
     end
-    ns.Print("This client has no dropdown menus for addons. Use the /cl commands instead (/cl help).")
+    ns.Print("This client has no dropdown menus for addons. Use the /mk commands instead (/mk help).")
     return false
 end
 
@@ -78,13 +78,13 @@ local function ConfirmPopup(key, prompt, onYes)
     }
 end
 
-NamePopup("CRAFTLIST_NEW_LIST", "Name for the new list:", function()
+NamePopup("MAKELIST_NEW_LIST", "Name for the new list:", function()
     return ""
 end, function(name)
     ns.NewList(name)
 end)
 
-NamePopup("CRAFTLIST_RENAME_LIST", "New name for this list:", function()
+NamePopup("MAKELIST_RENAME_LIST", "New name for this list:", function()
     local list = popupList and ns.db.lists[popupList]
     return list and list.name or ""
 end, function(name)
@@ -93,11 +93,11 @@ end, function(name)
     end
 end)
 
-ConfirmPopup("CRAFTLIST_CLEAR_LIST", "Remove every recipe from \"%s\"?", function(index)
+ConfirmPopup("MAKELIST_CLEAR_LIST", "Remove every recipe from \"%s\"?", function(index)
     ns.ClearList(index)
 end)
 
-ConfirmPopup("CRAFTLIST_DELETE_LIST", "Delete the list \"%s\"?", function(index)
+ConfirmPopup("MAKELIST_DELETE_LIST", "Delete the list \"%s\"?", function(index)
     ns.DeleteList(index)
 end)
 
@@ -125,16 +125,16 @@ function ns.ShowListMenu(owner)
 
         root:CreateDivider()
         root:CreateButton("New list...", function()
-            ShowPopup("CRAFTLIST_NEW_LIST")
+            ShowPopup("MAKELIST_NEW_LIST")
         end)
         root:CreateButton("Rename this list...", function()
-            ShowPopup("CRAFTLIST_RENAME_LIST")
+            ShowPopup("MAKELIST_RENAME_LIST")
         end)
         root:CreateButton("Remove all its recipes", function()
-            ShowPopup("CRAFTLIST_CLEAR_LIST")
+            ShowPopup("MAKELIST_CLEAR_LIST")
         end)
         root:CreateButton("Delete this list", function()
-            ShowPopup("CRAFTLIST_DELETE_LIST")
+            ShowPopup("MAKELIST_DELETE_LIST")
         end)
     end)
 end
@@ -210,7 +210,7 @@ function ns.ShowSettingsMenu(owner)
                 return KeepMenuOpen()
             end)
         end
-        AddToggle(root, "\"Add to Craftlist\" button on the profession window", "professionButton",
+        AddToggle(root, "\"Add to Makelist\" button on the profession window", "professionButton",
             ns.UpdateProfessionButton)
     end)
 end

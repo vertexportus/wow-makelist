@@ -1,7 +1,7 @@
 {
-  "name": "craftlist-tests",
+  "name": "makelist-tests",
   "private": true,
-  "description": "Offline checks for the Craftlist addon: Lua 5.1 syntax, then a run against a mocked WoW API.",
+  "description": "Offline checks for the Makelist addon: Lua 5.1 syntax, then a run against a mocked WoW API.",
   "scripts": {
     "test": "node run.js"
   },

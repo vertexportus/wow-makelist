@@ -1,4 +1,4 @@
--- Craftlist: the floating tracker. A flat, see-through panel rather than a window: no border or
+-- Makelist: the floating tracker. A flat, see-through panel rather than a window: no border or
 -- title bar, and its few controls (options, hide, resize) only show while the mouse is over it.
 local _, ns = ...
 
@@ -354,9 +354,9 @@ local function EmptyText()
         ways[#ways + 1] = modifier .. "-click a recipe in its list"
     end
     if ns.db.settings.professionButton then
-        ways[#ways + 1] = "pick a recipe and press \"Add to Craftlist\""
+        ways[#ways + 1] = "pick a recipe and press \"Add to Makelist\""
     end
-    ways[#ways + 1] = "pick a recipe and type /cl add"
+    ways[#ways + 1] = "pick a recipe and type /mk add"
     return "This list is empty.\n\nOpen a profession, then " .. table.concat(ways, ", or ") .. "."
 end
 
@@ -413,7 +413,7 @@ local function RowOnEnter(self)
             GameTooltip:SetHyperlink("item:" .. material.key)
         end
         GameTooltip:AddLine(" ")
-        GameTooltip:AddLine(("Craftlist: need %d, have %d"):format(material.need, material.owned), 0.4, 0.8, 1)
+        GameTooltip:AddLine(("Makelist: need %d, have %d"):format(material.need, material.owned), 0.4, 0.8, 1)
         if #material.usedBy > 0 then
             if material.direct > 0 then
                 GameTooltip:AddLine(("%d for the recipes on the list"):format(material.direct), 0.8, 0.8, 0.8)
@@ -681,7 +681,7 @@ function ns.CreateWindow()
     end
     local window = ns.db.window
 
-    frame = CreateFrame("Frame", "CraftlistFrame", UIParent)
+    frame = CreateFrame("Frame", "MakelistFrame", UIParent)
     ns.frame = frame
     frame:SetSize(Clamp(tonumber(window.width) or DEFAULT_W, MIN_W, MAX_W),
         Clamp(tonumber(window.height) or DEFAULT_H, MIN_H, MAX_H))
@@ -696,7 +696,7 @@ function ns.CreateWindow()
         frame:SetMaxResize(MAX_W, MAX_H)
     end
     if frame.SetDontSavePosition then
-        frame:SetDontSavePosition(true) -- the position is kept in CraftlistDB instead
+        frame:SetDontSavePosition(true) -- the position is kept in MakelistDB instead
     end
     frame:EnableMouse(true)
     DragsWindow(frame)
@@ -725,7 +725,7 @@ function ns.CreateWindow()
     close:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText("Hide", 1, 1, 1)
-        GameTooltip:AddLine("/cl shows it again", 0.6, 0.6, 0.6)
+        GameTooltip:AddLine("/mk shows it again", 0.6, 0.6, 0.6)
         GameTooltip:Show()
     end)
     close:SetScript("OnLeave", HideTooltip)
@@ -766,7 +766,7 @@ function ns.CreateWindow()
     end)
     listButton:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText("Craftlist", 1, 1, 1)
+        GameTooltip:SetText("Makelist", 1, 1, 1)
         GameTooltip:AddLine("Click to switch, add or manage lists", 1, 0.82, 0)
         GameTooltip:Show()
     end)

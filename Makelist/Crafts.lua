@@ -1,9 +1,9 @@
--- Craftlist: which recipe makes which item, so a material can be broken down into its own materials.
+-- Makelist: which recipe makes which item, so a material can be broken down into its own materials.
 --
 -- The game has no "what makes this item" lookup, so the addon remembers every recipe it sees:
 -- all recipes of a profession when its window opens, and each recipe added to a list.
 --
--- CraftlistDB.crafts[itemID][recipeID] = {
+-- MakelistDB.crafts[itemID][recipeID] = {
 --   n  = items made per craft,
 --   r  = { itemID, quantity, itemID, quantity, ... }   the reagents,
 --   by = { ["Name-Realm"] = true, ... }                characters seen to know the recipe,

@@ -1,12 +1,12 @@
 ## Interface: 16001
-## Title: Craftlist
+## Title: Makelist
 ## Notes: Recipe lists with a floating tracker: where your materials are across your characters (via Syndicator) and what you still need to buy or collect.
 ## Version: 0.3.0
 ## Dependencies: Syndicator
-## SavedVariables: CraftlistDB
+## SavedVariables: MakelistDB
 ## IconTexture: Interface\Icons\INV_Scroll_03
 ## Category: Professions
-## AddonCompartmentFunc: Craftlist_OnAddonCompartmentClick
+## AddonCompartmentFunc: Makelist_OnAddonCompartmentClick
 
 Core.lua
 Lists.lua
