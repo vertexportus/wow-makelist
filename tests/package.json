@@ -1,0 +1,12 @@
+{
+  "name": "craftlist-tests",
+  "private": true,
+  "description": "Offline checks for the Craftlist addon: Lua 5.1 syntax, then a run against a mocked WoW API.",
+  "scripts": {
+    "test": "node run.js"
+  },
+  "dependencies": {
+    "fengari": "^0.1.5",
+    "luaparse": "^0.3.1"
+  }
+}
