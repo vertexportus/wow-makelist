@@ -1,9 +1,9 @@
 name: Release
 
 # Pushing a tag that starts with "v" (for example v0.4.0) runs the offline checks, packages the
-# addon and publishes it: always as a GitHub release, and on CurseForge once the project ID is in
-# Makelist/Makelist.toc and the CF_API_TOKEN secret is set. The tag is the version number.
-# A tag containing "alpha" or "beta" is published as that kind of file.
+# addon and publishes it as a GitHub release and as a file on CurseForge. The CurseForge upload
+# uses the project ID in Makelist/Makelist.toc and the CF_API_TOKEN secret. The tag is the version
+# number. A tag containing "alpha" or "beta" is published as that kind of file.
 on:
   push:
     tags:

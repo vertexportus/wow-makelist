@@ -7,6 +7,7 @@
 ## IconTexture: Interface\Icons\INV_Scroll_03
 ## Category: Professions
 ## AddonCompartmentFunc: Makelist_OnAddonCompartmentClick
+## X-Curse-Project-ID: 1894857
 
 Core.lua
 Lists.lua
