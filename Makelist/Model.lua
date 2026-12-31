@@ -8,9 +8,12 @@ local STATUS_ORDER = { missing = 1, fetch = 2, craft = 3, ready = 4 }
 -- again until they stop changing; this bounds that, in case saved data describes a circle.
 local MAX_PASSES = 12
 
--- Works out, for the current list, every material needed and where it stands.
+-- Works out, for the current list, every material needed and where it stands. All of it is from
+-- the side of the list's character: the one the list is attached to, else the one being played.
 --
--- model.recipes     { { entry = recipe entry, canMake = crafts possible from this character's bags }, ... }
+-- model.character   that character's "Name-Realm"
+-- model.away        true when that isn't the character being played
+-- model.recipes     { { entry = recipe entry, canMake = crafts possible from that character's bags }, ... }
 -- model.materials   the materials the list's recipes use directly, sorted by status, then name
 -- model.sections    how many of those are in each status
 -- model.counts      every material needed, anywhere in the tree, per status (crafted ones under "craft")
@@ -31,16 +34,19 @@ local MAX_PASSES = 12
 --   crafts    how many crafts that takes
 --   children  { { material = child, amount = n }, ... } what those crafts need; nil when nothing is crafted
 --   missing   how many are left to buy or collect (0 for a crafted material: its children carry that)
---   status    "ready"    enough in this character's bags
---             "fetch"    owned, but some of it is in the bank, the mail, on alts or in a guild bank
+--   status    "ready"    enough in the list's character's bags
+--             "fetch"    owned, but some of it is in the bank, the mail, on other characters or in a guild bank
 --             "craft"    the shortfall is crafted, and nothing under it is missing or away
 --             "missing"  some of it, or of what it is crafted from, must be bought or collected
 function ns.BuildModel()
     local list = ns.ActiveList()
     local settings = ns.db.settings
     local expanded = list.expanded
+    local character, away = ns.ListCharacter(list)
     local model = {
         list = list,
+        character = character,
+        away = away,
         recipes = {},
         materials = {},
         sections = { missing = 0, fetch = 0, craft = 0, ready = 0 },
@@ -85,7 +91,7 @@ function ns.BuildModel()
         if material.loc then
             return
         end
-        local loc = ns.GetLocations(material.items)
+        local loc = ns.GetLocations(material.items, character)
         material.loc = loc
         material.owned = loc.bags + loc.bank + loc.mail + loc.warband
             + (settings.countAlts and loc.altsTotal or 0)
@@ -94,7 +100,7 @@ function ns.BuildModel()
         for _, itemID in ipairs(material.items) do
             material.planned = material.planned + (planned[itemID] or 0)
         end
-        material.source = ns.CraftSource(material.key)
+        material.source = ns.CraftSource(material.key, character)
         material.expanded = material.source ~= nil and expanded[material.key] == true
     end
 

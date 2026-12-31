@@ -7,19 +7,35 @@
 --   n  = items made per craft,
 --   r  = { itemID, quantity, itemID, quantity, ... }   the reagents,
 --   by = { ["Name-Realm"] = true, ... }                characters seen to know the recipe,
--- }
+-- }                                                    named as ns.CharacterKey names them
 local _, ns = ...
 
 local SCAN_DELAY = 1     -- seconds after the profession window opens
 local SCAN_RETRIES = 4   -- the recipe list can take a moment to arrive
 
-function ns.CharacterKey()
-    return (UnitName("player") or "?") .. "-" .. (ns.Try(GetNormalizedRealmName) or "")
-end
-
 local function ValidRecord(record)
     return type(record) == "table" and type(record.r) == "table" and #record.r >= 2 and #record.r % 2 == 0
         and type(record.n) == "number" and record.n >= 1 and type(record.by) == "table"
+end
+
+-- Earlier versions named characters themselves, which on some clients left out the realm or part
+-- of the name. This renames what the character being played is recorded to know to the name
+-- Syndicator uses, once Syndicator has one for it.
+function ns.AdoptCharacterKey()
+    local key, former = ns.CharacterKey(), ns.FormerCharacterKey()
+    if key == former then
+        return
+    end
+    for _, byRecipe in pairs(ns.db.crafts) do
+        if type(byRecipe) == "table" then
+            for _, record in pairs(byRecipe) do
+                if type(record) == "table" and type(record.by) == "table" and record.by[former] then
+                    record.by[former] = nil
+                    record.by[key] = true
+                end
+            end
+        end
+    end
 end
 
 -- Remembers a recipe read with ns.ReadRecipe.
@@ -45,22 +61,24 @@ function ns.RememberRecipe(entry, learned)
         record.r[#record.r + 1] = reagent.qty
     end
     if learned ~= nil then
+        record.by[ns.FormerCharacterKey()] = nil -- the name an earlier version used for this character
         record.by[ns.CharacterKey()] = learned and true or nil
     end
 end
 
--- The recipe to use for making an item, or nil when none has been seen.
--- A recipe this character knows wins, then one another character knows, then the lowest ID.
+-- The recipe to use for making an item, or nil when none has been seen. character is the
+-- "Name-Realm" it is chosen for: the character being played when left out.
+-- A recipe that character knows wins, then one another character knows, then the lowest ID.
 --   id, perCraft, reagents = { { item = itemID, qty = n }, ... }
---   learned   this character knows it
+--   learned   that character knows it
 --   crafters  { "Name-Realm", ... } every character seen to know it
-function ns.CraftSource(itemID)
+function ns.CraftSource(itemID, character)
     local byRecipe = ns.db.crafts[itemID]
     if type(byRecipe) ~= "table" then
         return nil
     end
 
-    local me = ns.CharacterKey()
+    local me = character or ns.CharacterKey()
     local best, bestRank
     for recipeID, record in pairs(byRecipe) do
         if type(recipeID) == "number" and ValidRecord(record) then

@@ -109,6 +109,21 @@ end
 ------------------------------------------------------------
 -- List picker
 ------------------------------------------------------------
+-- The characters a list can be attached to: those Syndicator reports items for and, so that the
+-- menu always shows the current choice, the one the list is attached to now.
+local function AttachChoices(list)
+    local choices = ns.KnownCharacters()
+    if list.character then
+        for _, character in ipairs(choices) do
+            if character.key == list.character then
+                return choices
+            end
+        end
+        choices[#choices + 1] = ns.CharacterInfo(list.character)
+    end
+    return choices
+end
+
 function ns.ShowListMenu(owner)
     if not MenusAvailable() then
         return
@@ -116,7 +131,11 @@ function ns.ShowListMenu(owner)
     MenuUtil.CreateContextMenu(owner, function(_, root)
         root:CreateTitle("Recipe lists")
         for index, list in ipairs(ns.db.lists) do
-            root:CreateRadio(("%s (%d)"):format(list.name, #list.recipes), function()
+            local label = ("%s (%d)"):format(list.name, #list.recipes)
+            if list.character then
+                label = label .. " - " .. ns.CharacterLabel(list.character)
+            end
+            root:CreateRadio(label, function()
                 return ns.db.active == index
             end, function()
                 ns.SetActiveList(index)
@@ -130,6 +149,21 @@ function ns.ShowListMenu(owner)
         root:CreateButton("Rename this list...", function()
             ShowPopup("MAKELIST_RENAME_LIST")
         end)
+        -- an attached list is always shown as its character sees it
+        local attach = root:CreateButton("Attach this list to")
+        attach:CreateRadio("Whoever I am playing", function()
+            return ns.ActiveList().character == nil
+        end, function()
+            ns.AttachList(ns.db.active, nil)
+        end)
+        for _, character in ipairs(AttachChoices(ns.ActiveList())) do
+            local label, className = ns.CharacterLabel(character.key)
+            attach:CreateRadio(ns.ClassColored(label, className), function()
+                return ns.ActiveList().character == character.key
+            end, function()
+                ns.AttachList(ns.db.active, character.key)
+            end)
+        end
         root:CreateButton("Remove all its recipes", function()
             ShowPopup("MAKELIST_CLEAR_LIST")
         end)

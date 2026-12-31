@@ -1,8 +1,11 @@
 -- Makelist: the recipe lists and the recipes on them.
 --
--- MakelistDB.lists is an array of { name = "...", recipes = { entry, ... }, expanded = { [itemID] = true } }.
+-- MakelistDB.lists is an array of
+--   { name = "...", recipes = { entry, ... }, expanded = { [itemID] = true }, character = "Name-Realm" }.
 -- expanded marks the materials the player chose to craft instead of obtain: the window then
 -- shows and tracks what those need (see Model.lua).
+-- character is there only for a list attached to a character: such a list is always worked out
+-- as that character sees it, whoever is being played.
 -- A recipe entry is:
 --   id        recipe (spell) ID
 --   name      recipe name
@@ -192,8 +195,9 @@ end
 -- Whether crafting an item would, through the materials already set to be crafted, need that item itself.
 local function LoopsBack(list, itemID)
     local visited = {}
+    local character = ns.ListCharacter(list)
     local function Needs(crafted)
-        local source = ns.CraftSource(crafted)
+        local source = ns.CraftSource(crafted, character)
         if not source then
             return false
         end
@@ -227,6 +231,63 @@ function ns.ToggleCraft(itemID)
         list.expanded[itemID] = true
     end
     ns.Refresh()
+end
+
+------------------------------------------------------------
+-- The character a list is for
+------------------------------------------------------------
+-- The character a list is worked out for: the one it is attached to, else the one being played.
+-- Also returns whether that is someone other than the character being played.
+function ns.ListCharacter(list)
+    local me = ns.CharacterKey()
+    local character = list.character or me
+    return character, character ~= me
+end
+
+-- Attaches a list to a character ("Name-Realm"). Without one, the list goes back to following
+-- whoever is being played.
+function ns.AttachList(index, character)
+    local list = ns.db.lists[index]
+    if list then
+        list.character = character
+        ns.Refresh()
+    end
+end
+
+-- The character meant by what the player typed: a whole "Name-Realm", a name, or the start of a name.
+-- Returns its "Name-Realm", or nil and a message for the player when none or several match.
+function ns.FindCharacter(text)
+    text = ns.Trim(text)
+    local wanted = text:lower()
+    local characters = ns.KnownCharacters()
+    local tests = {
+        function(character) return character.key:lower() == wanted end,
+        function(character) return character.name:lower() == wanted end,
+        function(character) return character.name:lower():sub(1, #wanted) == wanted end,
+    }
+
+    local matches = {}
+    for _, test in ipairs(tests) do
+        for _, character in ipairs(characters) do
+            if test(character) then
+                matches[#matches + 1] = character
+            end
+        end
+        if #matches > 0 then
+            break
+        end
+    end
+
+    if #matches == 1 then
+        return matches[1].key
+    elseif #matches == 0 then
+        return nil, ("No character matches \"%s\"."):format(text)
+    end
+    local names = {}
+    for _, character in ipairs(matches) do
+        names[#names + 1] = character.key
+    end
+    return nil, ("Several characters match \"%s\": %s. Type the whole name."):format(text, table.concat(names, ", "))
 end
 
 ------------------------------------------------------------

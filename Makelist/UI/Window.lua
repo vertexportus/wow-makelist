@@ -29,7 +29,7 @@ local SECTIONS = {
     { status = "missing", title = "To buy or collect" },
     { status = "fetch", title = "To fetch from bank, mail or alts" },
     { status = "craft", title = "To craft" },
-    { status = "ready", title = "Ready in your bags" },
+    { status = "ready" }, -- titled by whose bags they are in
 }
 
 -- How dark the panel is behind the text. The options menu offers these, in this order.
@@ -44,6 +44,15 @@ local FALLBACK_BACKGROUND = 0.45
 local frame, scroll, child, thumb
 local rows = {}
 local contentHeight = 0
+
+-- The name of the character the list is shown for, while that isn't the one being played: the
+-- panel then says that name where it would say "you". Set by each refresh.
+local seenAs
+
+-- "your bags", or whose they are.
+local function TheirBags()
+    return seenAs and (seenAs .. "'s bags") or "your bags"
+end
 
 local function BackgroundAlpha()
     for _, choice in ipairs(ns.BACKGROUNDS) do
@@ -197,6 +206,7 @@ local function ClassColored(name, className)
     end
     return name
 end
+ns.ClassColored = ClassColored
 
 -- The lines under a material: how many are still needed and where the rest are.
 local function LocationLines(material)
@@ -209,7 +219,7 @@ local function LocationLines(material)
 
     local mine = Places(loc.bags, loc.bank, loc.mail)
     if mine ~= "" then
-        lines[#lines + 1] = "You: " .. mine
+        lines[#lines + 1] = (seenAs or "You") .. ": " .. mine
     end
 
     for _, alt in ipairs(loc.alts) do
@@ -251,7 +261,7 @@ local function AddMaterial(display, material, depth, open)
     if material.expanded then
         local text
         if material.toCraft == 0 then
-            text = Colored(COLOR.dim, "Nothing to craft: you have enough")
+            text = Colored(COLOR.dim, "Nothing to craft: " .. (seenAs and (seenAs .. " has") or "you have") .. " enough")
         else
             text = ("To craft: %d"):format(material.toCraft)
             if material.crafts ~= material.toCraft then
@@ -304,7 +314,7 @@ local function BuildDisplay(model)
             display[#display + 1] = {
                 kind = "header",
                 section = status,
-                text = section.title,
+                text = section.title or ("Ready in " .. TheirBags()),
                 right = Colored(COLOR[status], tostring(model.sections[status])),
             }
             if not collapsed[status] then
@@ -329,7 +339,7 @@ local function FooterText(model)
         return ""
     end
     if counts.ready == total then
-        return Colored(COLOR.ready, "Everything is in your bags")
+        return Colored(COLOR.ready, "Everything is in " .. TheirBags())
     end
     local parts = {}
     if counts.missing > 0 then
@@ -345,6 +355,15 @@ local function FooterText(model)
         parts[#parts + 1] = Colored(COLOR.ready, ("%d ready"):format(counts.ready))
     end
     return table.concat(parts, "   ")
+end
+
+-- The header: the list's name and, for a list attached to a character, who that is.
+local function HeaderText(list)
+    if not list.character then
+        return list.name
+    end
+    local label, className = ns.CharacterLabel(list.character)
+    return list.name .. Colored(COLOR.dim, " for ") .. ClassColored(label, className)
 end
 
 local function EmptyText()
@@ -366,7 +385,7 @@ end
 -- Who can craft a material, from the recipe known to make it.
 local function CrafterText(source)
     if source.learned then
-        return "You know the recipe for it"
+        return (seenAs and (seenAs .. " knows") or "You know") .. " the recipe for it"
     end
     if #source.crafters == 0 then
         return "None of your characters has been seen to know the recipe"
@@ -431,7 +450,7 @@ local function RowOnEnter(self)
         local entry = data.recipe.entry
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(entry.name, 1, 1, 1)
-        GameTooltip:AddLine(("To craft: %d   Possible from your bags now: %d"):format(entry.count,
+        GameTooltip:AddLine(("To craft: %d   Possible from %s now: %d"):format(entry.count, TheirBags(),
             data.recipe.canMake), 1, 0.82, 0)
         for _, reagent in ipairs(entry.reagents) do
             local itemID = reagent.items[1]
@@ -639,6 +658,7 @@ function ns.Refresh()
     end
 
     local model = ns.BuildModel()
+    seenAs = model.away and (ns.CharacterLabel(model.character)) or nil
     local display = BuildDisplay(model)
 
     local y = 0
@@ -665,7 +685,7 @@ function ns.Refresh()
     SetScroll(scroll:GetVerticalScroll())
 
     frame.background:SetColorTexture(0, 0, 0, BackgroundAlpha())
-    frame.listButton.text:SetText(model.list.name)
+    frame.listButton.text:SetText(HeaderText(model.list))
     frame.footer:SetText(FooterText(model))
     frame.empty:SetText(EmptyText())
     frame.empty:SetShown(#display == 0)
@@ -768,6 +788,11 @@ function ns.CreateWindow()
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText("Makelist", 1, 1, 1)
         GameTooltip:AddLine("Click to switch, add or manage lists", 1, 0.82, 0)
+        local attachedTo = ns.ActiveList().character
+        if attachedTo then
+            GameTooltip:AddLine(("Attached to %s: always shown as that character sees it, whoever you are playing")
+                :format((ns.CharacterLabel(attachedTo))), 0.6, 0.6, 0.6, true)
+        end
         GameTooltip:Show()
     end)
     listButton:SetScript("OnLeave", HideTooltip)

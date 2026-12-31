@@ -373,13 +373,44 @@ local INVENTORY = {
     },
 }
 
+-- What Syndicator keeps about each character and guild, under its "Name-Realm".
+local function details(name, realm, class, faction, shown)
+    return { details = { character = name, realmNormalized = realm, className = class, faction = faction,
+        show = { inventory = shown ~= false } } }
+end
+
+local CHARACTERS = {
+    ["Me-Realm"] = details("Me", "Realm", "WARRIOR", "Alliance"),
+    ["Bankalt-Realm"] = details("Bankalt", "Realm", "MAGE", "Alliance"),
+    ["Far-Other"] = details("Far", "Other", "PRIEST", "Horde"),
+    ["Farmer-Realm"] = details("Farmer", "Realm", "HUNTER", "Alliance"),
+    ["Shy-Realm"] = details("Shy", "Realm", "ROGUE", "Alliance", false), -- hidden in Syndicator
+}
+local GUILDS = {
+    ["Crafters-Realm"] = { details = { guild = "Crafters", realm = "Realm", faction = "Alliance" } },
+}
+local currentCharacter = "Me-Realm" -- the one being played
+
 local syndicatorReady = true
 local syndicatorCallbacks = {}
 local lastInventoryFlags
 Syndicator = {
     API = {
         IsReady = function() return syndicatorReady end,
-        GetCurrentCharacter = function() return "Me-Realm" end,
+        GetCurrentCharacter = function() return currentCharacter end,
+        GetAllCharacters = function()
+            local keys = {}
+            for key in pairs(CHARACTERS) do
+                keys[#keys + 1] = key
+            end
+            return keys
+        end,
+        GetByCharacterFullName = function(key) return CHARACTERS[key] end,
+        GetByGuildFullName = function(key)
+            if GUILDS[key] then
+                return GUILDS[key], key
+            end
+        end,
         GetInventoryInfoByItemID = function(itemID, sameRealm, sameFaction)
             assert(type(itemID) == "number", "GetInventoryInfoByItemID needs an item ID")
             lastInventoryFlags = { sameRealm, sameFaction }
@@ -734,6 +765,157 @@ local function Main()
     ns.db.settings.hideReady = false
     ns.Refresh()
 
+    section("A list attached to a character")
+    -- the same list, first for whoever is played, then always as Bankalt sees it:
+    -- Bankalt has 4 Tin Bar in bags and 2 in the mail, and 20 Heavy Leather in the bank
+    local function header()
+        return plain(rawget(rawget(frame, "listButton"), "text"):GetText())
+    end
+    model = ns.BuildModel()
+    eq(ns.ActiveList().character, nil, "a list starts attached to no one")
+    eq(model.character, "Me-Realm", "so it is worked out for the character being played")
+    eq(model.away, false, "who is not away")
+    ns.AttachList(ns.db.active, "Bankalt-Realm")
+    model = ns.BuildModel()
+    eq(model.character, "Bankalt-Realm", "attached: it is worked out for that character")
+    eq(model.away, true, "who isn't the one being played")
+    copper, tin, bronze = material(model, 2840), material(model, 3576), material(model, 2841)
+    leather, thread = material(model, 4234), material(model, 2321)
+    eq(tin.loc.bags, 4, "that character's bags are the ones that count as here")
+    eq(tin.status, "ready", "tin is ready: enough of it is in Bankalt's bags")
+    eq(copper.loc.bags, 0, "the copper in my bags isn't in Bankalt's")
+    eq(copper.status, "fetch", "so copper is something to fetch")
+    eq(copper.loc.alts[1].label, "Me", "from the character being played, listed like any other")
+    eq(leather.loc.bank, 20, "the leather is in Bankalt's own bank")
+    eq(leather.status, "fetch", "so it is to be fetched, from there")
+    eq(thread.status, "fetch", "thread, on me, is to be fetched too")
+    eq(bronze.status, "craft", "bronze is still covered by the list's crafts")
+    eq(model.counts.ready, 1, "1 ready") eq(model.counts.fetch, 3, "3 to fetch")
+
+    ns.Refresh()
+    texts = RowTexts()
+    for _, text in ipairs(texts) do
+        realPrint("        " .. text)
+    end
+    eq(header(), "My list for Bankalt", "the header says who the list is for")
+    check(HasRow("header", "Ready in Bankalt's bags"), "the ready section is named after that character")
+    check(HasRow("location", "Bankalt: 20 in bank"), "its own bank goes under its name")
+    check(HasRow("location", "Me: 10 in bags"), "and what I carry under mine")
+    check(not HasRow("location", "You:"), "nothing is called \"You\"")
+    eq(plain(rawget(frame, "footer"):GetText()), "1 to get   3 to fetch   1 to craft   1 ready",
+        "footer counts from that character's side")
+
+    local tooltipLines = {}
+    rawset(GameTooltip, "AddLine", function(_, text) tooltipLines[#tooltipLines + 1] = text end)
+    run(FindRow("recipe", "Smelt Bronze"), "OnEnter")
+    check(table.concat(tooltipLines, "\n"):find("Possible from Bankalt's bags now: 0", 1, true) ~= nil,
+        "a recipe's tooltip counts from that character's bags")
+    tooltipLines = {}
+    run(rawget(frame, "listButton"), "OnEnter")
+    check(table.concat(tooltipLines, "\n"):find("Attached to Bankalt", 1, true) ~= nil,
+        "the header's tooltip says the list is attached")
+    rawset(GameTooltip, "AddLine", nil)
+    for _, shown in ipairs(Rows()) do
+        run(shown, "OnEnter") run(shown, "OnLeave")
+    end
+    check(true, "every row of an attached list shows a tooltip without error")
+
+    -- logging in on the attached character shows the same list, in the second person
+    currentCharacter = "Bankalt-Realm"
+    local asBankalt = ns.BuildModel()
+    eq(asBankalt.away, false, "playing the attached character: it is no longer away")
+    eq(material(asBankalt, 3576).status, "ready", "and the list reads the same: tin ready")
+    eq(material(asBankalt, 2840).status, "fetch", "copper to fetch")
+    eq(material(asBankalt, 4234).status, "fetch", "leather to fetch")
+    ns.Refresh()
+    eq(header(), "My list for Bankalt", "the header still names the character")
+    check(HasRow("location", "You: 20 in bank"), "whose things are \"You\" again")
+    check(HasRow("header", "Ready in your bags"), "in \"your bags\"")
+    ns.AttachList(ns.db.active, nil)
+    eq(ns.BuildModel().character, "Bankalt-Realm", "a list attached to no one follows whoever is played")
+    currentCharacter = "Me-Realm"
+
+    -- the realm and faction limits are applied from the attached character's side
+    ns.AttachList(ns.db.active, "Bankalt-Realm")
+    ns.db.settings.thisRealmOnly, ns.db.settings.sameFactionOnly = true, true
+    ns.BuildModel()
+    check(lastInventoryFlags[1] == true and lastInventoryFlags[2] == true,
+        "a character of my realm and faction: Syndicator applies the limits")
+    ns.AttachList(ns.db.active, "Far-Other")
+    ns.db.settings.countGuild = true
+    INVENTORY[4234].characters[2] = character("Far", "Other", "PRIEST", 3, 0, 0)
+    leather = material(ns.BuildModel(), 4234)
+    check(lastInventoryFlags[1] == false and lastInventoryFlags[2] == false,
+        "a character of another realm and faction: everything is asked for")
+    eq(leather.loc.bags, 3, "the attached character's own items always count")
+    eq(leather.loc.altsTotal, 0, "characters of my realm and faction are left out, seen from there")
+    eq(leather.loc.guildTotal, 0, "and so is their guild bank")
+    eq(leather.owned, 3, "leaving only what that character has")
+    ns.db.settings.thisRealmOnly = false
+    leather = material(ns.BuildModel(), 4234)
+    eq(leather.loc.altsTotal + leather.loc.guildTotal, 0, "the faction limit alone leaves them out too")
+    ns.db.settings.thisRealmOnly, ns.db.settings.sameFactionOnly = true, false
+    leather = material(ns.BuildModel(), 4234)
+    eq(leather.loc.altsTotal + leather.loc.guildTotal, 0, "and so does the realm limit alone")
+    ns.db.settings.thisRealmOnly = false
+    leather = material(ns.BuildModel(), 4234)
+    eq(leather.loc.altsTotal, 20, "without limits, the other realm's characters count")
+    eq(leather.loc.alts[1].label, "Bankalt-Realm", "named with their realm, which isn't the attached character's")
+    eq(leather.loc.guildTotal, 15, "and so does its guild bank")
+    ns.db.settings.countGuild = false
+    INVENTORY[4234].characters[2] = character("Far", "Other", "PRIEST", 0, 0, 0)
+
+    ns.AttachList(ns.db.active, "Gone-Realm")
+    eq(material(ns.BuildModel(), 2840).loc.bags, 0, "attached to a character Syndicator has nothing for: its bags are empty")
+    ns.Refresh()
+    eq(header(), "My list for Gone", "and the panel still names it")
+    run(rawget(frame, "listButton"), "OnClick")
+    local attach = menuItem(lastMenu, "Attach this list to")
+    eq(#attach.items, 6, "the menu then offers that character too, so the choice shows")
+    eq(attach.items[6].isSelected(), true, "selected")
+
+    SlashCmdList.MAKELIST("detach")
+    eq(ns.ActiveList().character, nil, "/mk detach")
+    SlashCmdList.MAKELIST("attach")
+    eq(ns.ActiveList().character, "Me-Realm", "/mk attach: the character being played")
+    SlashCmdList.MAKELIST("attach bank")
+    eq(ns.ActiveList().character, "Bankalt-Realm", "/mk attach <start of a name>")
+    check(lastPrinted():find("attached to Bankalt:", 1, true) ~= nil, "and says so: " .. lastPrinted())
+    SlashCmdList.MAKELIST("attach FAR")
+    eq(ns.ActiveList().character, "Far-Other", "a whole name wins over a longer one starting the same way")
+    check(lastPrinted():find("attached to Far-Other:", 1, true) ~= nil, "a character of another realm is named with it")
+    SlashCmdList.MAKELIST("attach fa")
+    eq(ns.ActiveList().character, "Far-Other", "a start that fits several characters changes nothing")
+    check(lastPrinted():find("Several characters match", 1, true) ~= nil, "and says so: " .. lastPrinted())
+    SlashCmdList.MAKELIST("attach bankalt-realm")
+    eq(ns.ActiveList().character, "Bankalt-Realm", "/mk attach <Name-Realm>")
+    SlashCmdList.MAKELIST("attach nobody")
+    check(lastPrinted():find("No character matches \"nobody\"", 1, true) ~= nil, "an unknown name is refused")
+    SlashCmdList.MAKELIST("attach shy")
+    eq(ns.ActiveList().character, "Bankalt-Realm", "and so is a character hidden in Syndicator")
+    SlashCmdList.MAKELIST("lists")
+    check(lastPrinted():find("1. My list (3 recipes, for Bankalt) - current", 1, true) ~= nil, "/mk lists: " .. lastPrinted())
+    SlashCmdList.MAKELIST("help")
+    check(table.concat(printed, "\n", #printed - 12):find("/mk attach [character]", 1, true) ~= nil,
+        "/mk help mentions attaching")
+
+    run(rawget(frame, "listButton"), "OnClick")
+    eq(menuItem(lastMenu, "My list").text, "My list (3) - Bankalt", "the menu's list entry names the character")
+    attach = menuItem(lastMenu, "Attach this list to")
+    eq(#attach.items, 5, "the menu offers whoever is played and the four characters Syndicator shows")
+    eq(attach.items[1].text, "Whoever I am playing", "first the choice to follow whoever is played")
+    eq(plain(attach.items[2].text), "Bankalt", "then the characters by name")
+    eq(attach.items[2].isSelected(), true, "the attached one selected")
+    eq(plain(attach.items[3].text), "Far-Other", "one of another realm with its realm")
+    eq(plain(attach.items[5].text), "Me", "the character being played among them")
+    attach.items[5].onClick()
+    eq(ns.ActiveList().character, "Me-Realm", "picking a character attaches the list")
+    eq(header(), "My list for Me", "and the panel shows it at once")
+    attach.items[1].onClick()
+    eq(ns.ActiveList().character, nil, "and \"Whoever I am playing\" detaches it")
+    eq(attach.items[1].isSelected(), true, "which then shows as the choice")
+    eq(header(), "My list", "the header is just the list's name again")
+
     section("Rows: clicks and tooltips")
     for _, row in ipairs(Rows()) do
         run(row, "OnEnter")
@@ -1058,7 +1240,27 @@ local function Main()
     UNLEARNED[1004] = nil
     ns.RememberRecipe({ id = 999, output = 2841, perCraft = 1, reagents = { { items = { 2840 }, qty = 3 } } })
     eq(ns.CraftSource(2841).id, 1001, "of two recipes for an item, the one I know wins")
+    eq(ns.CraftSource(2840, "Bankalt-Realm").learned, false, "another character isn't taken to know what I know")
+    eq(ns.CraftSource(2840, "Bankalt-Realm").crafters[1], "Me-Realm", "though it is still listed as known by me")
+    ns.db.crafts[2841][999].by["Bankalt-Realm"] = true
+    eq(ns.CraftSource(2841, "Bankalt-Realm").id, 999, "seen as another character, the recipe that one knows wins")
+    eq(ns.CraftSource(2841).id, 1001, "while for me it is still mine")
     ns.db.crafts[2841][999] = nil
+
+    -- an earlier version named characters itself; where the client gives no realm name that was "Me-"
+    local realmName = GetNormalizedRealmName
+    GetNormalizedRealmName = function() return nil end
+    ns.db.crafts[2840][1004].by = { ["Me-"] = true }
+    eq(ns.CraftSource(2840).learned, false, "knowledge saved under the addon's old name for me isn't found")
+    ns.AdoptCharacterKey()
+    eq(ns.CraftSource(2840).learned, true, "until it is moved to the name Syndicator uses")
+    eq(ns.db.crafts[2840][1004].by["Me-"], nil, "which replaces the old one")
+    ns.db.crafts[2840][1004].by["Me-"] = true
+    Fire("TRADE_SKILL_SHOW")
+    RunTimers()
+    eq(ns.db.crafts[2840][1004].by["Me-"], nil, "reading the profession again drops the old name too")
+    eq(ns.CraftSource(2840).crafters[1], "Me-Realm", "leaving the one name")
+    GetNormalizedRealmName = realmName
 
     section("Crafting tree: one level")
     ns.AddRecipe(1002, 4) -- Bronze Framework x4: 8 Bronze Bar, 4 Weak Flux, 4 Heavy Leather
@@ -1201,9 +1403,12 @@ local function Main()
     ns.db.window.point, ns.db.window.relativePoint, ns.db.window.x, ns.db.window.y = "TOPLEFT", "TOPLEFT", 40, -60
     ns.db.window.width, ns.db.window.height = 300, 250
     ns.db.settings.hideReady = true
+    ns.AttachList(ns.db.active, "Me-Realm")
     LoadAddon()
     frame = MakelistFrame
     eq(#ns.ActiveList().recipes, 1, "recipes survive a reload")
+    eq(ns.ActiveList().character, "Me-Realm", "the character a list is attached to survives a reload")
+    eq(plain(rawget(rawget(frame, "listButton"), "text"):GetText()), "My list for Me", "and is on the panel again")
     eq(ns.ActiveList().expanded[2841], true, "what was set to be crafted survives a reload")
     check(ns.CraftSource(3576) ~= nil, "what makes what survives a reload")
     check(HasRow("material", "Tin Bar"), "and the tree is drawn again")
@@ -1212,13 +1417,14 @@ local function Main()
     eq((frame:GetPoint(1)), "TOPLEFT", "window position restored")
 
     MakelistDB = {
-        lists = { 5, { name = 3, recipes = { "junk", { id = 1, reagents = "bad" },
+        lists = { 5, { name = 3, character = 7, recipes = { "junk", { id = 1, reagents = "bad" },
             { id = 1001, count = -2, reagents = { { items = {}, qty = 1 }, { items = { 2840 }, qty = 1 }, "x" } } } } },
         active = 9, settings = "no", window = 3,
         crafts = { [2840] = { [1004] = "junk", note = 5 }, [5] = 7, [2841] = { [1001] = { n = 0, r = { 1 }, by = 3 } } },
     }
     LoadAddon()
     eq(type(ns.ActiveList().expanded), "table", "damaged saved data: list gets its craft choices table")
+    eq(ns.ActiveList().character, nil, "damaged saved data: a character that isn't a name is dropped")
     eq(ns.CraftSource(2840), nil, "damaged saved data: junk recipe records are ignored")
     eq(ns.CraftSource(5), nil, "damaged saved data: junk item records are ignored")
     eq(ns.CraftSource(2841), nil, "damaged saved data: malformed recipe records are ignored")

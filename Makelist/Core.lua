@@ -80,6 +80,7 @@ local DEFAULT_SETTINGS = {
 }
 
 -- A new list. expanded holds the materials the player chose to craft instead of obtain.
+-- It is attached to no character: it follows whoever is being played.
 function ns.EmptyList(name)
     return { name = name, recipes = {}, expanded = {} }
 end
@@ -103,6 +104,9 @@ local function CleanList(list, index)
     end
     if type(list.expanded) ~= "table" then
         list.expanded = {}
+    end
+    if type(list.character) ~= "string" or list.character == "" then
+        list.character = nil
     end
     for i = #list.recipes, 1, -1 do
         local entry = list.recipes[i]
@@ -237,9 +241,13 @@ ns.On("PLAYER_LOGIN", function()
     ns.CreateWindow()
     ns.WatchInventory()
     ns.SetupProfessions()
+    ns.AdoptCharacterKey()
     ns.Refresh()
     -- Syndicator finishes loading its data around login; look again once it has
-    C_Timer.After(3, ns.RequestRefresh)
+    C_Timer.After(3, function()
+        ns.AdoptCharacterKey()
+        ns.RequestRefresh()
+    end)
 end)
 
 ns.On("GET_ITEM_INFO_RECEIVED", function(itemID)
@@ -260,6 +268,8 @@ local function Help()
     print("  /mk new <name> - start a new list")
     print("  /mk use <name or number> - switch to another list")
     print("  /mk rename <name> - rename the current list")
+    print("  /mk attach [character] - attach the current list to a character (no name: the one you are playing)")
+    print("  /mk detach - let the current list follow whoever you are playing again")
     print("  /mk clear - remove every recipe from the current list")
     print("  /mk delete - delete the current list")
     print("  /mk reset - put the window back in the middle of the screen")
@@ -294,7 +304,8 @@ local function HandleSlash(msg)
     elseif cmd == "lists" or cmd == "list" then
         ns.Print("your lists:")
         for i, list in ipairs(ns.db.lists) do
-            print(("  %d. %s (%d recipes)%s"):format(i, list.name, #list.recipes,
+            print(("  %d. %s (%d recipes%s)%s"):format(i, list.name, #list.recipes,
+                list.character and (", for " .. ns.CharacterLabel(list.character)) or "",
                 i == ns.db.active and " - current" or ""))
         end
     elseif cmd == "new" then
@@ -318,6 +329,23 @@ local function HandleSlash(msg)
             ns.RenameList(ns.db.active, rest)
             ns.Print(("This list is now called \"%s\"."):format(ns.ActiveList().name))
         end
+    elseif cmd == "attach" then
+        local character, message
+        if rest == "" then
+            character = ns.CharacterKey() -- no name: the character being played
+        else
+            character, message = ns.FindCharacter(rest)
+        end
+        if not character then
+            ns.Print(message)
+            return
+        end
+        ns.AttachList(ns.db.active, character)
+        ns.Print(("\"%s\" is now attached to %s: it is always shown as that character sees it."):format(
+            ns.ActiveList().name, (ns.CharacterLabel(character))))
+    elseif cmd == "detach" then
+        ns.AttachList(ns.db.active, nil)
+        ns.Print(("\"%s\" now follows whoever you are playing."):format(ns.ActiveList().name))
     elseif cmd == "clear" then
         ns.ClearList(ns.db.active)
         ns.Print(("Removed every recipe from \"%s\"."):format(ns.ActiveList().name))
